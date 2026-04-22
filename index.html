@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EVALI: Oxygen Hunt - Neon Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; touch-action: none; }
+        body { 
+            margin: 0; background: #080808; color: white; 
+            font-family: 'Arial', sans-serif; 
+            display: flex; flex-direction: row; height: 100vh; overflow: hidden; 
+        }
+        
+        #sidebar { 
+            width: 280px; background: rgba(20, 20, 20, 0.9); border-right: 2px solid #333; 
+            padding: 15px; display: flex; flex-direction: column; gap: 12px;
+            font-size: 11px; overflow-y: auto; flex-shrink: 0;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+        }
+        .symbol-item { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #333; }
+        .icon { width: 30px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; border-radius: 5px; }
+        .desc { line-height: 1.3; }
+        .desc b { display: block; font-family: 'Press Start 2P'; font-size: 8px; margin-bottom: 3px; }
+
+        #main-game { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        #game-container { position: relative; width: 350px; height: 500px; box-shadow: 0 0 30px rgba(0,0,0,0.8); }
+        
+        canvas { 
+            background: #000;
+            width: 100%; height: 100%; border: 3px solid #444; display: block; 
+            border-radius: 5px;
+        }
+        
+        .stats { position: absolute; top: 10px; left: 10px; font-family: 'Press Start 2P'; font-size: 10px; color: #0f0; text-shadow: 0 0 5px #0f0; pointer-events: none; z-index: 5;}
+
+        .controls { width: 100%; height: 100px; display: flex; justify-content: center; align-items: center; gap: 20px; background: rgba(10, 10, 10, 0.9); border-top: 1px solid #333; z-index: 5;}
+        .btn { width: 70px; height: 70px; background: #222; border: 2px solid #444; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; user-select: none; box-shadow: 0 3px 0 #111;}
+        .btn:active { background: #333; transform: translateY(2px); box-shadow: 0 1px 0 #111;}
+        
+        #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; padding: 25px; border-radius: 5px;}
+        #msg-title { font-family: 'Press Start 2P'; color: #ff0055; font-size: 18px; margin-bottom: 15px; text-shadow: 0 0 10px #ff0055; }
+        #motivation { font-family: 'Press Start 2P'; color: #00ffcc; font-size: 10px; margin-bottom: 20px; letter-spacing: 1px; text-shadow: 0 0 5px #00ffcc;}
+        #msg-body { font-size: 12px; line-height: 1.6; margin-bottom: 25px; color: #eee; font-style: italic; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border-left: 4px solid #00ccff; box-shadow: inset 0 0 10px rgba(0,0,0,0.5);}
+        #startBtn { font-family: 'Press Start 2P'; padding: 18px; background: #00ccff; border: none; cursor: pointer; color: black; font-weight: bold; border-radius: 5px; box-shadow: 0 4px 0 #0099cc; text-shadow: none;}
+        #startBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0099cc; }
+
+        @media (max-width: 700px) {
+            body { flex-direction: column; }
+            #sidebar { width: 100%; height: 30%; border-right: none; border-bottom: 2px solid #333; }
+            #game-container { width: 100%; height: 50%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <h3 style="font-family: 'Press Start 2P'; font-size: 10px; color: #ff0055; margin-top: 0; text-shadow: 0 0 5px #ff0055;">SISTEMA PULMONAR</h3>
+        
+        <div class="symbol-item">
+            <div class="icon" style="background: #ffaaaa; color: black; box-shadow: 0 0 10px #ffaaaa;">☺</div>
+            <div class="desc"><b style="color: #ffaaaa;">ALVÉOLO</b> Tu salud funcional. Intercambia gases vitales.</div>
+        </div>
+
+        <div class="symbol-item">
+            <div class="icon" style="background: #ff8888; box-shadow: 0 0 10px #ff8888;"></div>
+            <div class="desc"><b style="color: #ff8888;">TEJIDO</b> Soporte elástico. Úsalo como plataforma.</div>
+        </div>
+
+        <div class="symbol-item">
+            <div class="icon" style="background: #00ffff; color: black; box-shadow: 0 0 10px #00ffff;">O2</div>
+            <div class="desc"><b style="color: #00ffff;">O2 (OXÍGENO)</b> Aire puro. Limpia y te impulsa.</div>
+        </div>
+
+        <div class="symbol-item">
+            <div class="icon" style="background: rgba(0, 255, 100, 0.5); border: 2px solid #0f0; box-shadow: 0 0 10px #0f0;">☁</div>
+            <div class="desc"><b style="color: #55ff55;">NUBE TÓXICA</b> Aerosol químico. Inflama y alenta (lentitud).</div>
+        </div>
+
+        <div class="symbol-item">
+            <div class="icon" style="background: #333; border: 2px solid #ff0055; color: #ff0055; box-shadow: 0 0 10px #ff0055;">💨</div>
+            <div class="desc"><b style="color: #ff0055;">VAPE SABORES</b> Trampa letal giratoria. Causa colapso.</div>
+        </div>
+
+        <div class="symbol-item">
+            <div class="icon" style="background: rgba(255, 160, 0, 0.8); box-shadow: 0 0 15px #ffaa00;"></div>
+            <div class="desc"><b style="color: #ffcc00;">ACETATO VIT. E</b> Aceite pegajoso asfixiante.</div>
+        </div>
+    </div>
+
+    <div id="main-game">
+        <div id="game-container">
+            <canvas id="gameCanvas" width="400" height="600"></canvas>
+            <div class="stats">ALTURA: <span id="score">0</span>m</div>
+            <div id="overlay">
+                <div id="msg-title">EVALI SURVIVOR</div>
+                <div id="motivation">EL VAPEO NO ES UN JUEGO</div>
+                <div id="msg-body">Tus pulmones están diseñados para respirar aire limpio, no químicos calentados.</div>
+                <button id="startBtn" onclick="startGame()">INICIAR AVENTURA</button>
+            </div>
+        </div>
+        <div class="controls">
+            <div class="btn" id="btnLeft">◀</div>
+            <div class="btn" id="btnRight">▶</div>
+        </div>
+    </div>
+
+<script>
+// --- SONIDO (Sin cambios) ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const tips = ["El Acetato de Vitamina E, al calentarse, se vuelve pegajoso como brea dentro de tus alvéolos.","El 'Pulmón de Palomitas' es causado por el diacetilo usado en saborizantes de vapes.","Un pulmón colapsado es una emergencia dolorosa frecuente en usuarios de vapeo.","El EVALI puede dejar cicatrices permanentes en los pulmones, reduciendo tu condición física.","El vapor de vapeo contiene metales pesados como níquel, estaño y plomo.","Muchos saborizantes son tóxicos cuando se calientan e inhalan hacia los pulmones.","La nicotina en los vapes es altamente adictiva y afecta el desarrollo de tu cerebro.","El formaldehído (usado para cadáveres) se genera al calentar el líquido del vape.","Vapear aumenta la inflamación de las encías y puede dañar tus dientes.","El aerosol del vape no es vapor de agua, es una mezcla de solventes químicos.","¿Sabías que tus pulmones tienen casi el tamaño de una cancha de tenis? Cuídalos.","Tú tienes el control. No dejes que un dispositivo decida tu salud.","Cambia el aerosol por aire puro. Tu cuerpo te lo agradecerá en cada respiración.","La industria del vapeo busca clientes, no tu bienestar. Protege tu vida.","Respirar no debería doler. Dejar el vape es darle libertad a tus pulmones.","Ningún sabor artificial vale más que tu capacidad de respirar bien.","Cada día sin vapear es una victoria para tu salud. ¡Sigue adelante!","No eres una máquina de humo. Eres un ser humano que necesita oxígeno real.","La verdadera libertad es no depender de un dispositivo para sentirte bien.","Tu futuro necesita tus pulmones sanos. ¡Tú puedes lograrlo!"];
+
+function playSound(freq, type, duration, vol) {
+    try {
+        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+    } catch(e) {}
+}
+const sounds = {
+    jump: () => playSound(400, 'square', 0.1, 0.08),
+    boost: () => { playSound(500, 'sine', 0.2, 0.12); setTimeout(()=>playSound(800,'sine',0.2,0.12),60); },
+    death: () => { const osc=audioCtx.createOscillator(); const gain=audioCtx.createGain(); osc.frequency.setValueAtTime(250, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime+0.6); osc.connect(gain); gain.connect(audioCtx.destination); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime+0.6); },
+    click: () => playSound(200, 'triangle', 0.05, 0.05),
+    cough: () => playSound(100, 'sawtooth', 0.12, 0.06)
+};
+
+// --- JUEGO ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let score = 0, gameRunning = false, cameraY = 0, vitaminELevel = 750, rotation = 0;
+let platforms = [], items = [], hazards = [], bgParticles = [];
+const player = { x: 180, y: 500, w: 30, h: 30, vx: 0, vy: 0, jumpStr: -14, color: '#ffaaaa', boost: 0, isSlowed: 0 };
+const inputs = { left: false, right: false };
+
+// Colores de neón para los vapes
+const vapeColors = [
+    { main: '#ff0055', glow: 'rgba(255, 0, 85, 0.5)', LED: '#fff' }, // Fresa
+    { main: '#00ffcc', glow: 'rgba(0, 255, 204, 0.5)', LED: '#0f0' }, // Menta
+    { main: '#ffcc00', glow: 'rgba(255, 204, 0, 0.5)', LED: '#f00' }, // Mango
+    { main: '#9900ff', glow: 'rgba(153, 0, 255, 0.5)', LED: '#0ff' }  // Uva
+];
+
+function setupControls() {
+    const bLeft = document.getElementById('btnLeft'), bRight = document.getElementById('btnRight');
+    bLeft.addEventListener('pointerdown', () => { inputs.left = true; sounds.click(); });
+    bLeft.addEventListener('pointerup', () => { inputs.left = false; });
+    bRight.addEventListener('pointerdown', () => { inputs.right = true; sounds.click(); });
+    bRight.addEventListener('pointerup', () => { inputs.right = false; });
+
+    canvas.addEventListener('touchmove', (e) => {
+        if (!gameRunning) return; e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const targetX = ((e.touches[0].clientX - rect.left) * (400 / rect.width)) - 15;
+        player.x += (targetX - player.x) * (player.isSlowed > 0 ? 0.08 : 0.25);
+    }, { passive: false });
+
+    window.onkeydown = (e) => { if(e.code === 'ArrowLeft') inputs.left = true; if(e.code === 'ArrowRight') inputs.right = true; };
+    window.onkeyup = (e) => { if(e.code === 'ArrowLeft') inputs.left = false; if(e.code === 'ArrowRight') inputs.right = false; };
+}
+
+function spawn(y) {
+    platforms.push({ x: Math.random() * 330, y: y, w: 70, h: 12 });
+    if(Math.random() > 0.88) items.push({ x: Math.random() * 370, y: y-40 });
+    if(Math.random() > 0.75) {
+        let type = Math.random()>0.5?'vape':'cloud';
+        hazards.push({ 
+            x: Math.random()*300, y: y-60, type: type, 
+            vx: (Math.random()>0.5?1.5:-1.5) * (1 + score/2000), // Aumenta velocidad con score
+            colorData: type === 'vape' ? vapeColors[Math.floor(Math.random()*vapeColors.length)] : null
+        });
+    }
+}
+
+function initGame() {
+    score = 0; cameraY = 0; vitaminELevel = 750;
+    player.x = 180; player.y = 500; player.vx = player.vy = player.boost = player.isSlowed = 0;
+    platforms = [{x:0, y:580, w:400, h:20}]; items = []; hazards = []; bgParticles = [];
+    
+    // Crear partículas de fondo (patrón de red de alvéolos)
+    for(let i=0; i<30; i++) bgParticles.push({ x: Math.random()*400, y: Math.random()*600, r: 10 + Math.random()*20 });
+
+    for(let i=1; i<15; i++) spawn(600 - (i*85));
+}
+
+function update() {
+    if(!gameRunning) return;
+    rotation += 0.12 + (score/5000); // Gira más rápido con score
+    
+    let moveSpeed = player.isSlowed > 0 ? 2.5 : 7;
+    if(player.isSlowed > 0) player.isSlowed--;
+
+    if(inputs.left) player.vx = -moveSpeed; else if(inputs.right) player.vx = moveSpeed; else player.vx *= 0.85;
+
+    player.vy += 0.5;
+    if(player.boost > 0) { player.vy = -16; player.boost--; }
+    player.x += player.vx; player.y += player.vy;
+    if(player.x > 400) player.x = -30; if(player.x < -30) player.x = 400;
+
+    if(player.vy > 0) {
+        platforms.forEach(p => { 
+            if(player.x+25 > p.x && player.x < p.x+p.w && player.y+30 > p.y && player.y+30 < p.y+15) { player.vy = player.jumpStr; sounds.jump(); } 
+        });
+    }
+
+    for(let i=items.length-1; i>=0; i--) {
+        if(player.x < items[i].x+20 && player.x+30 > items[i].x && player.y < items[i].y+20 && player.y+30 > items[i].y) { player.boost = 45; items.splice(i,1); sounds.boost(); }
+    }
+
+    hazards.forEach(h => {
+        h.x += h.vx; if(h.x>340 || h.x<0) h.vx*=-1;
+        if(player.x < h.x + 35 && player.x + 25 > h.x && player.y < h.y + 25 && player.y + 25 > h.y) {
+            if(h.type === 'vape') endGame("FALLO PULMONAR POR VAPE");
+            else if(h.type === 'cloud' && player.isSlowed === 0) { player.isSlowed = 60; sounds.cough(); }
+        }
+    });
+
+    if(player.y < cameraY + 250) cameraY = player.y - 250;
+    if(platforms[platforms.length-1].y > cameraY - 100) spawn(platforms[platforms.length-1].y - 85);
+    if(platforms.length > 25) platforms.shift();
+
+    vitaminELevel -= (1.3 + (score/4000));
+    if(player.y > vitaminELevel) endGame("INUNDACIÓN DE ACETATO DE VITAMINA E");
+
+    score = Math.max(score, Math.floor(Math.abs(player.y - 500) / 10));
+    document.getElementById('score').innerText = score;
+}
+
+// --- FUNCIONES DE DIBUJO PERFECCIONADAS ---
+
+function drawBackground() {
+    ctx.fillStyle = '#080808'; ctx.fillRect(0, 0, 400, 600);
+    ctx.save(); ctx.translate(0, -cameraY * 0.3); // Paralaje suave
+    ctx.strokeStyle = 'rgba(255, 170, 170, 0.1)'; ctx.lineWidth = 1;
+    bgParticles.forEach(p => {
+        // Mover partículas para infinito
+        if(p.y + cameraY * 0.3 > 650) p.y -= 700;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.restore();
+}
+
+function drawPlayer(x, y) {
+    let color = player.boost > 0 ? '#00ffff' : (player.isSlowed > 0 ? '#888' : player.color);
+    let glow = player.boost > 0 ? '#00ffff' : color;
+    
+    ctx.shadowBlur = 15; ctx.shadowColor = glow;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x+15, y+15, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; // Reset
+
+    ctx.strokeStyle = 'black'; ctx.lineWidth = 2; 
+    ctx.beginPath(); ctx.arc(x+10, y+12, 2, 0, 7); ctx.stroke(); 
+    ctx.beginPath(); ctx.arc(x+20, y+12, 2, 0, 7); ctx.stroke();
+    ctx.beginPath();
+    if(player.isSlowed > 0) ctx.arc(player.x+15, player.y+22, 4, 0, Math.PI, true); else ctx.arc(player.x+15, player.y+18, 7, 0, Math.PI);
+    ctx.stroke();
+}
+
+function drawVape(h) {
+    ctx.save();
+    ctx.translate(h.x + 20, h.y + 15); ctx.rotate(rotation);
+    
+    // Resplandor de neón del sabor
+    ctx.shadowBlur = 20; ctx.shadowColor = h.colorData.glow;
+    
+    // Cuerpo del Vape (Boquilla redonda perfeccionada)
+    ctx.fillStyle = '#1a1a1a'; ctx.strokeStyle = h.colorData.main; ctx.lineWidth = 2;
+    // Dibujar forma de vape "pen"
+    ctx.beginPath();
+    ctx.moveTo(-6, -20); ctx.lineTo(6, -20); // Boquilla top
+    ctx.lineTo(8, -15); ctx.lineTo(8, 15);  // Cuerpo der
+    ctx.lineTo(-8, 15); ctx.lineTo(-8, -15); // Cuerpo izq
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Tanque de líquido (Color del sabor)
+    ctx.fillStyle = h.colorData.glow; ctx.fillRect(-6, -10, 12, 15);
+    
+    // LED indicator
+    ctx.shadowBlur = 10; ctx.shadowColor = h.colorData.LED;
+    ctx.fillStyle = h.colorData.LED; ctx.beginPath(); ctx.arc(0, 10, 3, 0, 7); ctx.fill();
+
+    ctx.restore(); ctx.shadowBlur = 0;
+}
+
+function drawCloud(h) {
+    ctx.shadowBlur = 15; ctx.shadowColor = '#0f0';
+    ctx.fillStyle = 'rgba(0, 255, 100, 0.4)'; ctx.strokeStyle = '#0f0'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(h.x+15,h.y+15,12,0,7); ctx.arc(h.x+25,h.y+10,10,0,7); ctx.arc(h.x+35,h.y+15,12,0,7); ctx.arc(h.x+25,h.y+20,12,0,7);
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+}
+
+function drawPlatforms() {
+    ctx.fillStyle = '#ff8888'; ctx.shadowBlur = 10; ctx.shadowColor = '#ff8888';
+    platforms.forEach(p => { ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle = '#ffaaaa'; ctx.fillRect(p.x, p.y, p.w, 4); ctx.fillStyle = '#ff8888'; });
+    ctx.shadowBlur = 0;
+}
+
+function drawItems() {
+    ctx.fillStyle = '#00ffff'; ctx.shadowBlur = 15; ctx.shadowColor = '#00ffff';
+    items.forEach(it => { ctx.beginPath(); ctx.arc(it.x+10, it.y+10, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText("O2", it.x+3, it.y+14); ctx.fillStyle = '#00ffff'; });
+    ctx.shadowBlur = 0;
+}
+
+function draw() {
+    ctx.clearRect(0,0,400,600);
+    drawBackground(); // Fondo con diseño
+
+    ctx.save(); ctx.translate(0,-cameraY);
+    drawPlatforms();
+    drawItems();
+    hazards.forEach(h => { if(h.type === 'cloud') drawCloud(h); else drawVape(h); });
+    drawPlayer(player.x, player.y);
+    
+    // Marea de Acetato con resplandor agresivo
+    ctx.shadowBlur = 30; ctx.shadowColor = '#ffaa00';
+    ctx.fillStyle = 'rgba(255, 160, 0, 0.8)'; ctx.fillRect(0, vitaminELevel, 400, 1000);
+    // Borde de marea
+    ctx.fillStyle = '#ffcc00'; ctx.fillRect(0, vitaminELevel, 400, 5);
+    
+    ctx.restore(); ctx.shadowBlur = 0;
+}
+
+// --- START / END (Sin cambios) ---
+function startGame() { if(audioCtx.state === 'suspended') audioCtx.resume(); document.getElementById('overlay').style.display='none'; initGame(); gameRunning=true; loop(); }
+function endGame(m) { gameRunning = false; sounds.death(); document.getElementById('overlay').style.display='flex'; document.getElementById('msg-title').innerText = "GAME OVER"; document.getElementById('motivation').innerText = "¡TÚ PUEDES, INTÉNTALO DE NUEVO!"; document.getElementById('msg-body').innerText = tips[Math.floor(Math.random()*tips.length)]; document.getElementById('startBtn').innerText = "REINTENTAR"; }
+function loop() { if(!gameRunning) return; update(); draw(); requestAnimationFrame(loop); }
+setupControls();
+</script>
+</body>
+</html>
